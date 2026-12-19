@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { LeadForm } from "@/components/LeadForm";
 import { Results } from "@/components/Results";
 import { usd } from "@/lib/format";
 import { PRICING_VERSION } from "@/lib/pricing";
 import { getReport } from "@/lib/server/store";
+
+type ReportPageProps = Pick<PageProps<"/r/[slug]">, "params">;
 
 export async function generateMetadata({ params }: PageProps<"/r/[slug]">): Promise<Metadata> {
   const { slug } = await params;
@@ -22,7 +25,17 @@ export async function generateMetadata({ params }: PageProps<"/r/[slug]">): Prom
   };
 }
 
-export default async function ReportPage({ params }: PageProps<"/r/[slug]">) {
+export default function ReportPage({ params }: ReportPageProps) {
+  return (
+    <Suspense
+      fallback={<p className="text-sm text-ink-2" role="status">Loading shared report…</p>}
+    >
+      <ReportContent params={params} />
+    </Suspense>
+  );
+}
+
+async function ReportContent({ params }: ReportPageProps) {
   const { slug } = await params;
   const report = await getReport(slug);
   if (!report) notFound();
